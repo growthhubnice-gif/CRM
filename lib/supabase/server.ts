@@ -1,0 +1,33 @@
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+
+type CookieMutation = {
+  name: string;
+  value: string;
+  options?: Record<string, unknown>;
+};
+
+export async function createClient() {
+  const cookieStore = await cookies();
+
+  return createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return cookieStore.getAll();
+        },
+        setAll(cookiesToSet: CookieMutation[]) {
+          try {
+            cookiesToSet.forEach(({ name, value, options }: CookieMutation) => {
+              cookieStore.set(name, value, options as never);
+            });
+          } catch {
+            // Middleware keeps cookies in sync for server components.
+          }
+        },
+      },
+    },
+  );
+}
